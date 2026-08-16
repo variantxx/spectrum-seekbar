@@ -1,0 +1,24 @@
+name: spectrum_seekbar
+description: A customizable spectrum waveform seekbar for Flutter.
+version: 1.0.0
+topics:
+  - audio
+  - music
+  - seekbar
+  - waveform
+  - spectrum
+
+environment:
+  sdk: ">=3.12.2 <4.0.0"
+  flutter: ">=3.44.8"
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+dependencies:
+  flutter:
+    sdk: flutter

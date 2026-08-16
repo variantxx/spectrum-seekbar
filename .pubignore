@@ -1,0 +1,8 @@
+.git/
+.github/
+.idea/
+.vscode/
+build/
+coverage/
+example/build/
+example/.dart_tool/
