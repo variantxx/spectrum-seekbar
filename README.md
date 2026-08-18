@@ -14,7 +14,7 @@ In `liveSpectrum` mode, every visible bar is derived from the current supplied f
 
 ```yaml
 dependencies:
-  spectrum_seekbar: ^1.0.0
+  spectrum_seekbar: ^1.0.1
 ```
 
 ## Waveform mode

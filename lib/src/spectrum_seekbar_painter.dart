@@ -32,10 +32,6 @@ class SpectrumSeekBarPainter extends CustomPainter {
     final frame = _liveFrame.value;
     final liveFrom = frame.from;
     final liveTo = frame.to;
-    final hasLive = liveFrom.isNotEmpty || liveTo.isNotEmpty;
-    if (liveOnly && !hasLive) return;
-    if (!liveOnly && values.isEmpty) return;
-
     final width = size.width;
     final height = size.height;
     final centerY = height / 2.0;
@@ -62,6 +58,7 @@ class SpectrumSeekBarPainter extends CustomPainter {
       final centerPaint = Paint()
         ..color = _withAlpha(style.unplayedColor, 0.25)
         ..strokeWidth = 2;
+
       canvas.drawLine(
         Offset(0.0, centerY),
         Offset(width, centerY),
@@ -82,7 +79,6 @@ class SpectrumSeekBarPainter extends CustomPainter {
           : _sample(values, index, count);
       final barHeight =
           minHeight + (maxHeight - minHeight) * _clampUnit(amplitude);
-
       final top = style.mirror ? centerY - barHeight / 2.0 : height - barHeight;
       final rect = Rect.fromLTWH(
         math.max(0.0, x - actualBarWidth / 2.0),
@@ -90,7 +86,6 @@ class SpectrumSeekBarPainter extends CustomPainter {
         math.min(actualBarWidth, width),
         barHeight.clamp(0.0, height).toDouble(),
       );
-
       final played = position <= safeProgress;
       final opacity = _clampUnit(
         played ? style.activeOpacity : style.inactiveOpacity,
@@ -100,6 +95,7 @@ class SpectrumSeekBarPainter extends CustomPainter {
           played ? style.playedColor : style.unplayedColor,
           opacity,
         );
+
       if (played && gradientShader != null) {
         paint.shader = gradientShader;
       }
@@ -116,6 +112,7 @@ class SpectrumSeekBarPainter extends CustomPainter {
       final playheadPaint = Paint()
         ..color = style.progressIndicatorColor
         ..strokeWidth = lineWidth;
+
       canvas.drawLine(Offset(x, 0.0), Offset(x, height), playheadPaint);
 
       if (style.progressIndicator == ProgressIndicatorStyle.lineAndDot) {
@@ -137,13 +134,25 @@ class SpectrumSeekBarPainter extends CustomPainter {
   ) {
     final from = _sample(fromValues, index, count);
     final to = _sample(toValues, index, count);
+
     return from + (to - from) * blend;
   }
 
   static double _sample(List<double> source, int index, int count) {
-    if (source.isEmpty || count <= 0) return 0.0;
-    if (source.length == count) return _clampUnit(source[index]);
-    if (count == 1) return _clampUnit(source[source.length ~/ 2]);
+    // Empty input intentionally produces zero amplitude.
+    //
+    // The painter still draws the bar using minBarHeight.
+    if (source.isEmpty || count <= 0) {
+      return 0.0;
+    }
+
+    if (source.length == count) {
+      return _clampUnit(source[index]);
+    }
+
+    if (count == 1) {
+      return _clampUnit(source[source.length ~/ 2]);
+    }
 
     final position = index * (source.length - 1) / (count - 1);
     final left = position.floor();
@@ -155,18 +164,30 @@ class SpectrumSeekBarPainter extends CustomPainter {
   }
 
   static double _clampUnit(double value) {
-    if (value.isNaN || value <= 0.0) return 0.0;
-    if (!value.isFinite || value >= 1.0) return 1.0;
+    if (value.isNaN || value <= 0.0) {
+      return 0.0;
+    }
+
+    if (!value.isFinite || value >= 1.0) {
+      return 1.0;
+    }
+
     return value;
   }
 
   static double _nonNegativeFinite(double value) {
-    if (value.isNaN || !value.isFinite || value <= 0.0) return 0.0;
+    if (value.isNaN || !value.isFinite || value <= 0.0) {
+      return 0.0;
+    }
+
     return value;
   }
 
   static double _positiveFinite(double value, double fallback) {
-    if (value.isNaN || !value.isFinite || value <= 0.0) return fallback;
+    if (value.isNaN || !value.isFinite || value <= 0.0) {
+      return fallback;
+    }
+
     return value;
   }
 
@@ -183,11 +204,20 @@ class SpectrumSeekBarPainter extends CustomPainter {
   }
 
   static bool _listEquals(List<double> a, List<double> b) {
-    if (identical(a, b)) return true;
-    if (a.length != b.length) return false;
-    for (var index = 0; index < a.length; index++) {
-      if (a[index] != b[index]) return false;
+    if (identical(a, b)) {
+      return true;
     }
+
+    if (a.length != b.length) {
+      return false;
+    }
+
+    for (var index = 0; index < a.length; index++) {
+      if (a[index] != b[index]) {
+        return false;
+      }
+    }
+
     return true;
   }
 }
