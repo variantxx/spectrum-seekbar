@@ -2,7 +2,10 @@
 
 A Flutter seekbar that renders rounded vertical bars as either a complete-track waveform or a **live spectrum**.
 
-<img width="300px" src="https://imgtree.co/direct/9Fgm1qYT.jpg" alt="Spectrum Seekbar Preview"/>
+<div style="display: flex; align-items: center; justify-content: center; gap: 16px;">
+  <img style="border-radius: 24px;" width="200" src="https://i.imghos.co/pOmwqrQc.gif" alt="Spectrum Seekbar Preview"/>
+  <img style="border-radius: 24px;" width="200" src="https://i.imghos.co/fJnwsgVR.jpg" alt="Spectrum Seekbar Preview"/>
+</div>
 
 ## The important architecture
 
@@ -12,40 +15,44 @@ In `liveSpectrum` mode, every visible bar is derived from the current supplied f
 
 ## Install
 
-```yaml
-dependencies:
-  spectrum_seekbar: ^1.0.1
+```bash
+flutter pub add spectrum_seekbar
 ```
 
 ## Waveform mode
 
 ```dart
-SpectrumSeekBar(
-  mode: SpectrumSeekBarMode.waveform,
-  values: waveform_data,
-  progress: progress,
-  position: _position,
-  duration: _duration,
-  isPlaying: _isPlaying,
-  smoothing: const SpectrumSmoothing(
-    attack: 0.7,
-    release: 0.25
+// Wrap in SizedBox to set the width and height.
+SizedBox(
+  width: double.infinity,
+  height: 32,
+  child: SpectrumSeekBar(
+    mode: SpectrumSeekBarMode.waveform,
+    values: waveform_data,
+    progress: progress,
+    position: _position,
+    duration: _duration,
+    isPlaying: _isPlaying,
+    smoothing: const SpectrumSmoothing(
+      attack: 0.7,
+      release: 0.25
+    ),
+    animationDuration: const Duration(milliseconds: 16),
+    style: SpectrumSeekBarStyle(
+      playedColor: Color(0xFF8765FF),
+      unplayedColor: Color(0xFFC2c2c2),
+      barWidth: 3.0,
+      barSpacing: 2.0,
+      minBarHeight: 6,
+      mirror: true,
+      barRadius: 999.0,
+      progressIndicator: ProgressIndicatorStyle.lineAndDot,
+      progressIndicatorColor: Color(0xFF8765FF),
+      progressIndicatorWidth: 2,
+    ),
+    onChangeEnd: _seek,
   ),
-  animationDuration: const Duration(milliseconds: 16),
-  style: SpectrumSeekBarStyle(
-    playedColor: Color(0xFF8765FF),
-    unplayedColor: Color(0xFFC2c2c2),
-    barWidth: 3.0,
-    barSpacing: 2.0,
-    minBarHeight: 6,
-    mirror: true,
-    barRadius: 999.0,
-    progressIndicator: ProgressIndicatorStyle.lineAndDot,
-    progressIndicatorColor: Color(0xFF8765FF),
-    progressIndicatorWidth: 2,
-  ),
-  onChangeEnd: _seek,
-),
+);
 ```
 
 `values` are normalized amplitude samples for the entire track.
@@ -53,30 +60,35 @@ SpectrumSeekBar(
 ## Live spectrum mode
 
 ```dart
-SpectrumSeekBar(
-  mode: SpectrumSeekBarMode.liveSpectrum,
-  spectrumStream: _spectrumController.stream,
-  progress: progress,
-  position: _position,
-  duration: _duration,
-  isPlaying: _isPlaying,
-  smoothing: const SpectrumSmoothing(
-    attack: 0.7,
-    release: 0.25
+// Wrap in SizedBox to set the width and height.
+SizedBox(
+  width: double.infinity,
+  height: 32,
+  child: SpectrumSeekBar(
+    mode: SpectrumSeekBarMode.liveSpectrum,
+    spectrumStream: _spectrumController.stream,
+    progress: progress,
+    position: _position,
+    duration: _duration,
+    isPlaying: _isPlaying,
+    smoothing: const SpectrumSmoothing(
+      attack: 0.7,
+      release: 0.25
+    ),
+    animationDuration: const Duration(milliseconds: 16),
+    style: SpectrumSeekBarStyle(
+      playedColor: Color(0xFF8765FF),
+      unplayedColor: Color(0xFFC2c2c2),
+      barWidth: 3.0,
+      barSpacing: 2.0,
+      minBarHeight: 6,
+      mirror: true,
+      barRadius: 999.0,
+      progressIndicator: ProgressIndicatorStyle.none,
+    ),
+    onChangeEnd: _seek,
   ),
-  animationDuration: const Duration(milliseconds: 16),
-  style: SpectrumSeekBarStyle(
-    playedColor: Color(0xFF8765FF),
-    unplayedColor: Color(0xFFC2c2c2),
-    barWidth: 3.0,
-    barSpacing: 2.0,
-    minBarHeight: 6,
-    mirror: true,
-    barRadius: 999.0,
-    progressIndicator: ProgressIndicatorStyle.none,
-  ),
-  onChangeEnd: _seek,
-),
+);
 ```
 
 Every frame supplied by `spectrumStream` is resampled across the complete visible bar field. The package smooths transitions between real supplied frames, but never creates spectrum content on its own.
