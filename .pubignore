@@ -2,7 +2,7 @@
 .github/
 .idea/
 .vscode/
-build/
+**/.dart_tool/
+**/build/
 coverage/
-example/build/
-example/.dart_tool/
+doc/

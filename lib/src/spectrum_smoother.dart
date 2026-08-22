@@ -4,10 +4,7 @@ import 'package:flutter/foundation.dart';
 @immutable
 class SpectrumSmoothing {
   /// Creates smoothing parameters.
-  const SpectrumSmoothing({
-    this.attack = 0.75,
-    this.release = 0.35,
-  });
+  const SpectrumSmoothing({this.attack = 0.75, this.release = 0.35});
 
   /// Responsiveness when an amplitude rises.
   final double attack;

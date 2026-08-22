@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spectrum_seekbar/spectrum_seekbar.dart';
 
@@ -12,19 +11,34 @@ void main() {
     ValueChanged<double>? onChanged,
     ValueChanged<double>? onChangeStart,
     ValueChanged<double>? onChangeEnd,
+    SpectrumSeekCallback? onSeek,
+    SpectrumSeekCallback? onSeekStart,
+    SpectrumSeekCallback? onSeekUpdate,
+    SpectrumSeekCallback? onSeekEnd,
     Stream<List<double>>? stream,
     bool enabled = true,
+    Duration? duration,
   }) {
     return MaterialApp(
       home: Scaffold(
-        body: SpectrumSeekBar(
-          values: values,
-          progress: progress,
-          spectrumStream: stream,
-          onChanged: onChanged,
-          onChangeStart: onChangeStart,
-          onChangeEnd: onChangeEnd,
-          enabled: enabled,
+        body: Center(
+          child: SizedBox(
+            width: 320,
+            child: SpectrumSeekBar(
+              values: values,
+              progress: progress,
+              duration: duration,
+              spectrumStream: stream,
+              onChanged: onChanged,
+              onChangeStart: onChangeStart,
+              onChangeEnd: onChangeEnd,
+              onSeek: onSeek,
+              onSeekStart: onSeekStart,
+              onSeekUpdate: onSeekUpdate,
+              onSeekEnd: onSeekEnd,
+              enabled: enabled,
+            ),
+          ),
         ),
       ),
     );
@@ -39,11 +53,25 @@ void main() {
   testWidgets('tap seeking reports a normalized value', (tester) async {
     double? value;
     await tester.pumpWidget(host(onChanged: (next) => value = next));
-    final box = tester.renderObject<RenderBox>(find.byType(SpectrumSeekBar));
-    await tester.tapAt(
-      box.localToGlobal(Offset(box.size.width * 0.75, box.size.height / 2)),
-    );
+    final rect = tester.getRect(find.byType(SpectrumSeekBar));
+    await tester.tapAt(Offset(rect.left + rect.width * 0.75, rect.center.dy));
     expect(value, closeTo(0.75, 0.02));
+  });
+
+  testWidgets('tap seeking reports rich seek details', (tester) async {
+    SpectrumSeekDetails? details;
+    await tester.pumpWidget(
+      host(
+        duration: const Duration(seconds: 200),
+        onSeek: (next) => details = next,
+      ),
+    );
+    final rect = tester.getRect(find.byType(SpectrumSeekBar));
+    await tester.tapAt(Offset(rect.left + rect.width * 0.25, rect.center.dy));
+
+    expect(details?.progress, closeTo(0.25, 0.02));
+    expect(details?.position, const Duration(seconds: 50));
+    expect(details?.duration, const Duration(seconds: 200));
   });
 
   testWidgets('drag emits start, changes, and end', (tester) async {
@@ -56,9 +84,9 @@ void main() {
       ),
     );
 
-    final box = tester.renderObject<RenderBox>(find.byType(SpectrumSeekBar));
-    final start = box.localToGlobal(const Offset(10, 24));
-    final end = box.localToGlobal(const Offset(220, 24));
+    final rect = tester.getRect(find.byType(SpectrumSeekBar));
+    final start = Offset(rect.left + 10, rect.center.dy);
+    final end = Offset(rect.left + 220, rect.center.dy);
     final gesture = await tester.startGesture(start);
     await gesture.moveTo(end);
     await gesture.up();
@@ -66,6 +94,31 @@ void main() {
     expect(events.first, 'start');
     expect(events, contains('change'));
     expect(events.last, 'end');
+  });
+
+  testWidgets('drag emits rich seek details', (tester) async {
+    final events = <String>[];
+    SpectrumSeekDetails? committed;
+    await tester.pumpWidget(
+      host(
+        onSeekStart: (_) => events.add('start'),
+        onSeekUpdate: (_) => events.add('update'),
+        onSeekEnd: (_) => events.add('end'),
+        onSeek: (details) => committed = details,
+      ),
+    );
+
+    final rect = tester.getRect(find.byType(SpectrumSeekBar));
+    final start = Offset(rect.left + 10, rect.center.dy);
+    final end = Offset(rect.left + 220, rect.center.dy);
+    final gesture = await tester.startGesture(start);
+    await gesture.moveTo(end);
+    await gesture.up();
+
+    expect(events.first, 'start');
+    expect(events, contains('update'));
+    expect(events.last, 'end');
+    expect(committed?.progress, closeTo(220 / 320, 0.02));
   });
 
   testWidgets('live stream is player agnostic', (tester) async {
@@ -83,11 +136,12 @@ void main() {
     await tester.pumpWidget(host());
     final semantics = tester.getSemantics(find.byType(SpectrumSeekBar));
     expect(semantics.label, 'Audio progress');
-    expect(semantics.hasFlag(SemanticsFlag.isSlider), isTrue);
+    expect(semantics.flagsCollection.isSlider, isTrue);
   });
 
-
-  testWidgets('live spectrum mode reacts to successive audio frames', (tester) async {
+  testWidgets('live spectrum mode reacts to successive audio frames', (
+    tester,
+  ) async {
     final controller = StreamController<List<double>>();
     addTearDown(controller.close);
 
@@ -135,10 +189,7 @@ void main() {
   testWidgets('disabled seekbar ignores taps', (tester) async {
     double? value;
     await tester.pumpWidget(
-      host(
-        enabled: false,
-        onChanged: (next) => value = next,
-      ),
+      host(enabled: false, onChanged: (next) => value = next),
     );
     await tester.tap(find.byType(SpectrumSeekBar));
     expect(value, isNull);

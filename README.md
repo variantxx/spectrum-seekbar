@@ -26,9 +26,8 @@ flutter pub add spectrum_seekbar
 SizedBox(
   width: double.infinity,
   height: 32,
-  child: SpectrumSeekBar(
-    mode: SpectrumSeekBarMode.waveform,
-    values: waveform_data,
+  child: SpectrumSeekBar.waveform(
+    values: waveformData,
     progress: progress,
     position: _position,
     duration: _duration,
@@ -50,7 +49,12 @@ SizedBox(
       progressIndicatorColor: Color(0xFF8765FF),
       progressIndicatorWidth: 2,
     ),
-    onChangeEnd: _seek,
+    onSeek: (details) {
+      final position = details.position;
+      if (position != null) {
+        player.seek(position);
+      }
+    },
   ),
 );
 ```
@@ -64,8 +68,7 @@ SizedBox(
 SizedBox(
   width: double.infinity,
   height: 32,
-  child: SpectrumSeekBar(
-    mode: SpectrumSeekBarMode.liveSpectrum,
+  child: SpectrumSeekBar.live(
     spectrumStream: _spectrumController.stream,
     progress: progress,
     position: _position,
@@ -86,12 +89,29 @@ SizedBox(
       barRadius: 999.0,
       progressIndicator: ProgressIndicatorStyle.none,
     ),
-    onChangeEnd: _seek,
+    onSeek: (details) => _seek(details.progress),
   ),
 );
 ```
 
 Every frame supplied by `spectrumStream` is resampled across the complete visible bar field. The package smooths transitions between real supplied frames, but never creates spectrum content on its own.
+
+## Seeking callbacks
+
+Use `onSeek` for the common case: it fires when a tap, drag, or accessibility seek commits. Use `onSeekStart`, `onSeekUpdate`, and `onSeekEnd` when you want live scrubbing UI.
+
+```dart
+SpectrumSeekBar.waveform(
+  values: waveformData,
+  duration: duration,
+  position: position,
+  onSeek: (details) {
+    // details.progress is always available.
+    // details.position is available when duration is provided.
+    audioPlayer.seek(details.position!);
+  },
+);
+```
 
 ## SDK target
 

@@ -10,6 +10,29 @@ import 'spectrum_live_frame.dart';
 /// Controls how the input data is visualized.
 enum SpectrumSeekBarMode { waveform, liveSpectrum }
 
+/// Called when the seekbar reports a seek interaction.
+typedef SpectrumSeekCallback = void Function(SpectrumSeekDetails details);
+
+/// Details for a seek interaction.
+@immutable
+class SpectrumSeekDetails {
+  /// Creates seek details from normalized [progress] and optional [duration].
+  const SpectrumSeekDetails({
+    required this.progress,
+    this.position,
+    this.duration,
+  });
+
+  /// Normalized seek progress from 0 to 1.
+  final double progress;
+
+  /// Seek position calculated from [progress] and [duration], when available.
+  final Duration? position;
+
+  /// Total media duration supplied to the seekbar, when available.
+  final Duration? duration;
+}
+
 class SpectrumSeekBar extends StatefulWidget {
   /// Creates a spectrum seekbar.
   const SpectrumSeekBar({
@@ -29,10 +52,66 @@ class SpectrumSeekBar extends StatefulWidget {
     this.onChangeStart,
     this.onChanged,
     this.onChangeEnd,
+    this.onSeekStart,
+    this.onSeekUpdate,
+    this.onSeekEnd,
+    this.onSeek,
     this.semanticsLabel = 'Audio progress',
     this.onTap,
     this.enabled = true,
   });
+
+  /// Creates a seekbar configured for precomputed waveform data.
+  const SpectrumSeekBar.waveform({
+    super.key,
+    this.values = const <double>[],
+    this.progress = 0.0,
+    this.position,
+    this.duration,
+    this.isPlaying = true,
+    this.smoothing = const SpectrumSmoothing(),
+    this.animationDuration = const Duration(milliseconds: 16),
+    this.animationCurve = Curves.easeOut,
+    this.style = const SpectrumSeekBarStyle(),
+    this.height = 48.0,
+    this.onChangeStart,
+    this.onChanged,
+    this.onChangeEnd,
+    this.onSeekStart,
+    this.onSeekUpdate,
+    this.onSeekEnd,
+    this.onSeek,
+    this.semanticsLabel = 'Audio progress',
+    this.onTap,
+    this.enabled = true,
+  }) : spectrumStream = null,
+       mode = SpectrumSeekBarMode.waveform;
+
+  /// Creates a seekbar configured for live spectrum frames.
+  const SpectrumSeekBar.live({
+    super.key,
+    required this.spectrumStream,
+    this.progress = 0.0,
+    this.position,
+    this.duration,
+    this.isPlaying = true,
+    this.smoothing = const SpectrumSmoothing(),
+    this.animationDuration = const Duration(milliseconds: 16),
+    this.animationCurve = Curves.easeOut,
+    this.style = const SpectrumSeekBarStyle(),
+    this.height = 48.0,
+    this.onChangeStart,
+    this.onChanged,
+    this.onChangeEnd,
+    this.onSeekStart,
+    this.onSeekUpdate,
+    this.onSeekEnd,
+    this.onSeek,
+    this.semanticsLabel = 'Audio progress',
+    this.onTap,
+    this.enabled = true,
+  }) : values = const <double>[],
+       mode = SpectrumSeekBarMode.liveSpectrum;
 
   /// Precomputed normalized waveform/amplitude samples.
   final List<double> values;
@@ -78,6 +157,18 @@ class SpectrumSeekBar extends StatefulWidget {
 
   /// Called when pointer seeking ends.
   final ValueChanged<double>? onChangeEnd;
+
+  /// Called with richer seek details when pointer or semantic seeking starts.
+  final SpectrumSeekCallback? onSeekStart;
+
+  /// Called with richer seek details while pointer or semantic seeking updates.
+  final SpectrumSeekCallback? onSeekUpdate;
+
+  /// Called with richer seek details when pointer or semantic seeking ends.
+  final SpectrumSeekCallback? onSeekEnd;
+
+  /// Called with richer seek details when a seek interaction commits.
+  final SpectrumSeekCallback? onSeek;
 
   /// Semantic label exposed to assistive technologies.
   final String semanticsLabel;
@@ -243,10 +334,13 @@ class _SpectrumSeekBarState extends State<SpectrumSeekBar>
   void _onDragStart(DragStartDetails details, double width) {
     if (!widget.enabled) return;
     final value = _valueAt(details.localPosition.dx, width);
+    final seekDetails = _seekDetails(value);
     _dragging = true;
     _dragProgress = value;
     widget.onChangeStart?.call(value);
+    widget.onSeekStart?.call(seekDetails);
     widget.onChanged?.call(value);
+    widget.onSeekUpdate?.call(seekDetails);
     setState(() {});
   }
 
@@ -254,8 +348,10 @@ class _SpectrumSeekBarState extends State<SpectrumSeekBar>
     if (!widget.enabled || !_dragging) return;
     final value = _valueAt(details.localPosition.dx, width);
     if (value == _dragProgress) return;
+    final seekDetails = _seekDetails(value);
     _dragProgress = value;
     widget.onChanged?.call(value);
+    widget.onSeekUpdate?.call(seekDetails);
     setState(() {});
   }
 
@@ -263,7 +359,10 @@ class _SpectrumSeekBarState extends State<SpectrumSeekBar>
     if (!_dragging) return;
     final value = _dragProgress;
     _dragging = false;
+    final seekDetails = _seekDetails(value);
     widget.onChangeEnd?.call(value);
+    widget.onSeek?.call(seekDetails);
+    widget.onSeekEnd?.call(seekDetails);
     if (mounted) setState(() {});
   }
 
@@ -271,17 +370,25 @@ class _SpectrumSeekBarState extends State<SpectrumSeekBar>
     if (!_dragging) return;
     final value = _dragProgress;
     _dragging = false;
+    final seekDetails = _seekDetails(value);
     widget.onChangeEnd?.call(value);
+    widget.onSeek?.call(seekDetails);
+    widget.onSeekEnd?.call(seekDetails);
     if (mounted) setState(() {});
   }
 
   void _handleTap(Offset position, double width) {
     if (!widget.enabled) return;
     final value = _valueAt(position.dx, width);
+    final seekDetails = _seekDetails(value);
     widget.onChangeStart?.call(value);
+    widget.onSeekStart?.call(seekDetails);
     widget.onChanged?.call(value);
+    widget.onSeekUpdate?.call(seekDetails);
     widget.onTap?.call(value);
+    widget.onSeek?.call(seekDetails);
     widget.onChangeEnd?.call(value);
+    widget.onSeekEnd?.call(seekDetails);
   }
 
   void _handleSemanticSeek(double delta) {
@@ -290,10 +397,32 @@ class _SpectrumSeekBarState extends State<SpectrumSeekBar>
     final next = _clampUnit(current + delta);
     if (next == current) return;
     _dragProgress = next;
+    final currentDetails = _seekDetails(current);
+    final nextDetails = _seekDetails(next);
     widget.onChangeStart?.call(current);
+    widget.onSeekStart?.call(currentDetails);
     widget.onChanged?.call(next);
+    widget.onSeekUpdate?.call(nextDetails);
     widget.onChangeEnd?.call(next);
+    widget.onSeek?.call(nextDetails);
+    widget.onSeekEnd?.call(nextDetails);
     setState(() {});
+  }
+
+  SpectrumSeekDetails _seekDetails(double progress) {
+    final safeProgress = _clampUnit(progress);
+    final duration = widget.duration;
+    final position = duration == null || duration.inMicroseconds <= 0
+        ? null
+        : Duration(
+            microseconds: (duration.inMicroseconds * safeProgress).round(),
+          );
+
+    return SpectrumSeekDetails(
+      progress: safeProgress,
+      position: position,
+      duration: duration,
+    );
   }
 
   double _valueAt(double x, double width) {
@@ -388,8 +517,8 @@ class _SpectrumSeekBarState extends State<SpectrumSeekBar>
     String twoDigits(int value) => value.toString().padLeft(2, '0');
 
     if (durationHours > 0) {
-      return '${positionHours}:${twoDigits((p % 3600) ~/ 60)}:${twoDigits(p % 60)} of '
-          '${durationHours}:${twoDigits((d % 3600) ~/ 60)}:${twoDigits(d % 60)}';
+      return '$positionHours:${twoDigits((p % 3600) ~/ 60)}:${twoDigits(p % 60)} of '
+          '$durationHours:${twoDigits((d % 3600) ~/ 60)}:${twoDigits(d % 60)}';
     }
     return '${p ~/ 60}:${twoDigits(p % 60)} of '
         '${d ~/ 60}:${twoDigits(d % 60)}';

@@ -13,10 +13,7 @@ void main() {
 
   test('normalizes out-of-range values', () {
     final smoother = SpectrumSmoother(const SpectrumSmoothing());
-    expect(
-      smoother.update(<double>[2.0, -1.0]),
-      <double>[1.0, 0.0],
-    );
+    expect(smoother.update(<double>[2.0, -1.0]), <double>[1.0, 0.0]);
   });
 
   test('empty frames reset state', () {

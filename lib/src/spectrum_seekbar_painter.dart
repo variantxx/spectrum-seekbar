@@ -11,17 +11,16 @@ class SpectrumSeekBarPainter extends CustomPainter {
     required this.values,
     required this.progress,
     required this.style,
-    required ValueListenable<SpectrumSeekBarLiveFrame> liveFrame,
+    required this.liveFrame,
     required this.liveAnimation,
     required this.liveOnly,
     required Listenable repaint,
-  }) : _liveFrame = liveFrame,
-       super(repaint: repaint);
+  }) : super(repaint: repaint);
 
   final List<double> values;
   final double progress;
   final SpectrumSeekBarStyle style;
-  final ValueListenable<SpectrumSeekBarLiveFrame> _liveFrame;
+  final ValueListenable<SpectrumSeekBarLiveFrame> liveFrame;
   final Animation<double> liveAnimation;
   final bool liveOnly;
 
@@ -29,7 +28,7 @@ class SpectrumSeekBarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.width <= 0.0 || size.height <= 0.0) return;
 
-    final frame = _liveFrame.value;
+    final frame = liveFrame.value;
     final liveFrom = frame.from;
     final liveTo = frame.to;
     final width = size.width;

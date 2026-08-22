@@ -1,6 +1,6 @@
 name: spectrum_seekbar
 description: A customizable spectrum waveform seekbar for Flutter.
-version: 1.0.2
+version: 1.1.0
 
 repository: https://github.com/variantxx/spectrum-seekbar
 homepage: https://github.com/variantxx/spectrum-seekbar
