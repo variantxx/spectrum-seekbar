@@ -178,9 +178,11 @@ class _DemoPageState extends State<DemoPage>
     if (mounted) setState(() {});
   }
 
-  void _seek(double value) {
+  void _seek(SpectrumSeekDetails details) {
     final source = _source;
     if (source == null || _duration <= Duration.zero) return;
+    final position = details.position;
+    if (position == null) return;
 
     var handle = _handle;
     if (handle == null || !_soloud.getIsValidVoiceHandle(handle)) {
@@ -189,9 +191,6 @@ class _DemoPageState extends State<DemoPage>
     }
 
     final activeHandle = handle;
-    final position = Duration(
-      microseconds: (_duration.inMicroseconds * value).round(),
-    );
 
     _soloud.seek(activeHandle, position);
     _position = position;
@@ -241,8 +240,7 @@ class _DemoPageState extends State<DemoPage>
               color: Colors.black.withValues(alpha: 0),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: SpectrumSeekBar(
-              mode: SpectrumSeekBarMode.liveSpectrum,
+            child: SpectrumSeekBar.live(
               spectrumStream: _spectrumController.stream,
               progress: progress,
               position: _position,
@@ -260,7 +258,7 @@ class _DemoPageState extends State<DemoPage>
                 barRadius: 999.0,
                 progressIndicator: ProgressIndicatorStyle.none,
               ),
-              onChangeEnd: _seek,
+              onSeek: _seek,
             ),
           ),
 
@@ -277,8 +275,7 @@ class _DemoPageState extends State<DemoPage>
               color: Colors.black.withValues(alpha: 0),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: SpectrumSeekBar(
-              mode: SpectrumSeekBarMode.liveSpectrum,
+            child: SpectrumSeekBar.live(
               spectrumStream: _spectrumController.stream,
               progress: progress,
               position: _position,
@@ -298,7 +295,7 @@ class _DemoPageState extends State<DemoPage>
                 progressIndicatorColor: Color(0xFF8765FF),
                 progressIndicatorWidth: 2,
               ),
-              onChangeEnd: _seek,
+              onSeek: _seek,
             ),
           ),
 
@@ -315,8 +312,7 @@ class _DemoPageState extends State<DemoPage>
               color: Colors.black.withValues(alpha: 0),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: SpectrumSeekBar(
-              mode: SpectrumSeekBarMode.liveSpectrum,
+            child: SpectrumSeekBar.live(
               spectrumStream: _spectrumController.stream,
               progress: progress,
               position: _position,
@@ -334,7 +330,7 @@ class _DemoPageState extends State<DemoPage>
                 barRadius: 999.0,
                 progressIndicator: ProgressIndicatorStyle.none,
               ),
-              onChangeEnd: _seek,
+              onSeek: _seek,
             ),
           ),
 
@@ -351,8 +347,7 @@ class _DemoPageState extends State<DemoPage>
               color: Colors.black.withValues(alpha: 0),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: SpectrumSeekBar(
-              mode: SpectrumSeekBarMode.liveSpectrum,
+            child: SpectrumSeekBar.live(
               spectrumStream: _spectrumController.stream,
               progress: progress,
               position: _position,
@@ -371,7 +366,40 @@ class _DemoPageState extends State<DemoPage>
                 centerLine: true,
                 progressIndicator: ProgressIndicatorStyle.none,
               ),
-              onChangeEnd: _seek,
+              onSeek: _seek,
+            ),
+          ),
+
+          const SizedBox(height: 24),
+          Text('Live Spectrum (no-lines)', style: theme.textTheme.labelLarge),
+          const SizedBox(height: 8),
+          Container(
+            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: SpectrumSeekBar.live(
+              spectrumStream: _spectrumController.stream,
+              progress: progress,
+              position: _position,
+              duration: _duration,
+              isPlaying: _isPlaying,
+              smoothing: const SpectrumSmoothing(attack: 0.7, release: 0.25),
+              animationDuration: const Duration(milliseconds: 16),
+              style: SpectrumSeekBarStyle(
+                playedColor: Color(0xFF8765FF),
+                unplayedColor: Color(0xFFC2c2c2),
+                barWidth: 1,
+                barSpacing: 0,
+                minBarHeight: 4,
+                mirror: true,
+                barRadius: 999.0,
+                centerLine: true,
+                progressIndicator: ProgressIndicatorStyle.none,
+              ),
+              onSeek: _seek,
             ),
           ),
 
@@ -385,9 +413,8 @@ class _DemoPageState extends State<DemoPage>
               color: Colors.black.withValues(alpha: 0),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: SpectrumSeekBar(
-              mode: SpectrumSeekBarMode.waveform,
-              values: waveform_data,
+            child: SpectrumSeekBar.waveform(
+              values: waveformData,
               progress: progress,
               position: _position,
               duration: _duration,
@@ -406,7 +433,7 @@ class _DemoPageState extends State<DemoPage>
                 progressIndicatorColor: Color(0xFF8765FF),
                 progressIndicatorWidth: 2,
               ),
-              onChangeEnd: _seek,
+              onSeek: _seek,
             ),
           ),
 
@@ -421,11 +448,6 @@ class _DemoPageState extends State<DemoPage>
         ],
       ),
     );
-  }
-
-  String _format(Duration value) {
-    final seconds = value.inSeconds < 0 ? 0 : value.inSeconds;
-    return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
   }
 }
 

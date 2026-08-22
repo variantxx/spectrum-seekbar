@@ -1,4 +1,4 @@
-const waveform_data = [
+const waveformData = [
   0.03,
   0.05,
   0.09,
